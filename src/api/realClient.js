@@ -228,6 +228,12 @@ function mapSpot(raw) {
           rating: typeof raw.host_details.ratings === "number" && raw.host_details.ratings > 0 ? raw.host_details.ratings : null,
         }
       : null,
+    // Set only for spots created through the host portal's Lot flow —
+    // null for every spot created the existing way. SpotsList.js uses
+    // this to decide whether to show the lot "Select a Spot" picker
+    // instead of its normal plain card list.
+    lotId: raw.lot_id || null,
+    spotNumber: raw.spot_number || null,
   };
 }
 
@@ -368,6 +374,173 @@ export async function getSpot(spotId) {
   const res = await request(`/api/getParkingDetail/${spotId}`);
   if (!res.status) return { spot: null, address: null };
   return { spot: mapSpot(res.data), address: mapAddressFromSpot(res.data) };
+}
+
+// --- Host portal ------------------------------------------------------
+// Additive alongside everything above: none of it is used by the
+// renter-facing flow. See the host portal pages under src/Pages/Host/.
+
+// Multipart upload — can't go through request()'s JSON-only body, so this
+// builds its own fetch call. Returns relative paths (e.g.
+// "/uploads/spots/foo.jpg") exactly as addSpot/host/createLot expect for
+// their own `images`/`image` fields — the same convention mapSpot's
+// `photos` already resolves via resolveMediaUrl.
+export async function uploadImages(files, token) {
+  const formData = new FormData();
+  for (const file of files) {
+    formData.append("images", file);
+  }
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/api/uploadImage`, {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+  } catch {
+    throw new Error("Couldn't reach the server. Check your connection and try again.");
+  }
+  let json = null;
+  try {
+    json = await res.json();
+  } catch {
+    // non-JSON response body
+  }
+  if (!json?.status) {
+    throw new Error(messageText(json || {}));
+  }
+  return Array.isArray(json.data) ? json.data : [];
+}
+
+export async function getSizeList(token) {
+  const res = await request("/api/getSizeList", { method: "POST", body: {}, token });
+  if (!res.status) throw new Error(messageText(res));
+  return (Array.isArray(res.data) ? res.data : []).map((s) => ({ id: s._id, title: s.title }));
+}
+
+// Individual-spot creation — the website's first spot-creation UI. Price
+// lives per-slot (not on the spot itself), matching addSpot's schema
+// (not addSpotNew's, which needs a separate detail fetch to show real
+// pricing in search — see derivePricePerHour's note above).
+export async function createSpot({ address, image, spotNumber, description, additionalInfo, nearbyLocations, size, slots }, token) {
+  const res = await request("/api/addSpot", {
+    method: "POST",
+    body: {
+      address_line_1: address.line1,
+      address_line_2: address.line2 || "",
+      city: address.city,
+      state: address.state,
+      zip_code: address.zip,
+      country: address.country,
+      latitude: address.lat,
+      longitude: address.lng,
+      images: image ? [image] : [],
+      size,
+      near_by_location: nearbyLocations || [],
+      additional_info: additionalInfo || "",
+      description: spotNumber ? `${spotNumber} ${description || ""}`.trim() : description,
+      slots,
+    },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+// Step 1 of the Lot flow: creates the Lot plus `spotCount` bare spots.
+export async function createLot({ address, image, description, spotCount }, token) {
+  const res = await request("/api/host/createLot", {
+    method: "POST",
+    body: {
+      address_line_1: address.line1,
+      address_line_2: address.line2 || "",
+      city: address.city,
+      state: address.state,
+      zip_code: address.zip,
+      country: address.country,
+      latitude: address.lat,
+      longitude: address.lng,
+      image,
+      description: description || "",
+      spot_count: spotCount,
+    },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return { lotId: res.data.lot_id, spotIds: res.data.spot_ids };
+}
+
+// Step 2 of the Lot flow (also reused by Manage Spots' bulk edit): applies
+// the same availability slots to every spot_id given.
+export async function bulkSetAvailability({ spotIds, slots }, token) {
+  const res = await request("/api/host/bulkSetAvailability", {
+    method: "POST",
+    body: { spot_ids: spotIds, slots },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+// Step 3 of the Lot flow (also reused by Manage Spots' single-spot edit):
+// sets one spot's own number/description/photos/size/extra info.
+export async function updateSpotInfo({ spotId, spotNumber, description, additionalInfo, nearbyLocations, images, size }, token) {
+  const body = { spot_id: spotId, spot_number: spotNumber };
+  if (description !== undefined) body.description = description;
+  if (additionalInfo !== undefined) body.additional_info = additionalInfo;
+  if (nearbyLocations !== undefined) body.near_by_location = nearbyLocations;
+  if (images !== undefined) body.images = images;
+  if (size !== undefined) body.size = size;
+  const res = await request("/api/host/updateSpotInfo", { method: "PATCH", body, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+function mapLotSummary(raw) {
+  return {
+    id: raw._id,
+    addressId: encodeAddressKey(raw.latitude, raw.longitude),
+    line1: raw.address_line_1 || "",
+    city: raw.city || "",
+    image: raw.image ? resolveMediaUrl(raw.image) : null,
+    description: raw.description || "",
+    spotCount: raw.spot_count || 0,
+    minPrice: raw.min_price ?? null,
+  };
+}
+
+// Manage Spots landing: this host's own lots + standalone spots.
+export async function getMyListings(token) {
+  const res = await request("/api/host/getMyListings", { token });
+  if (!res.status) throw new Error(messageText(res));
+  return {
+    lots: (res.data.lots || []).map(mapLotSummary),
+    spots: (res.data.spots || []).map(mapSpot),
+  };
+}
+
+// Manage Spots, lot view: the lot's own info + every one of its spots.
+export async function getLotSpots(lotId, token) {
+  const res = await request(`/api/host/getLotSpots/${lotId}`, { token });
+  if (!res.status) throw new Error(messageText(res));
+  return { lot: mapLotSummary(res.data.lot), spots: (res.data.spots || []).map(mapSpot) };
+}
+
+// Public — the renter-side lot picker page.
+export async function getLotDetail(lotId) {
+  const res = await request(`/api/getLotDetail/${lotId}`);
+  if (!res.status || !res.data) return null;
+  return mapLotSummary(res.data);
+}
+
+// Changes the lot's own description/image — never an individual spot's.
+export async function updateLotInfo({ lotId, description, image }, token) {
+  const body = { lot_id: lotId };
+  if (description !== undefined) body.description = description;
+  if (image !== undefined) body.image = image;
+  const res = await request("/api/host/updateLotInfo", { method: "PATCH", body, token });
+  if (!res.status) throw new Error(messageText(res));
+  return mapLotSummary(res.data);
 }
 
 // For a "Partially Available" window, returns the specific already-booked

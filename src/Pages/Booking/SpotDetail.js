@@ -437,7 +437,7 @@ export default function SpotDetail() {
       {validationError && <p className="error-text">{validationError}</p>}
 
       <button className="btn-primary" disabled={!canContinue} onClick={handleContinue}>
-        Save
+        Continue
       </button>
     </BookingLayout>
   );

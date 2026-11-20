@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import BookingLayout from "./BookingLayout";
 import { useBooking } from "../../context/BookingContext";
-import { getSpotsByAddress, getBookedRangesBatch, getSpot } from "../../api/client";
+import { getSpotsByAddress, getBookedRangesBatch, getSpot, getLotDetail } from "../../api/client";
+import { sortByLeadingNumber } from "../../utils/sortByLeadingNumber";
 
 function todayStr() {
   const d = new Date();
@@ -55,31 +56,6 @@ async function resolveListPrice(spot) {
   }
 }
 
-// Hosts often describe spots like "Spot #1", "Spot #2 - near the
-// entrance", etc. Sort by that leading number so the list reads in the
-// order hosts intended rather than whatever order the database returns.
-// Checks description before title — title is mapSpot()'s address_line_1,
-// the same street address shared by every spot at this location, so
-// matching it first was picking up the house number instead of the
-// host's own per-spot numbering (and sorting "1, 2, 3, 20" as whatever
-// order the database happened to return, since every spot's title has
-// the exact same leading digits).
-// Spots with no leading number sort after the numbered ones, in whatever
-// order they arrived in.
-function sortByLeadingNumber(spots) {
-  const withIndex = spots.map((spot, index) => {
-    const match = /(\d+)/.exec(spot.description || spot.title || "");
-    return { spot, index, num: match ? parseInt(match[1], 10) : null };
-  });
-  withIndex.sort((a, b) => {
-    if (a.num !== null && b.num !== null) return a.num - b.num;
-    if (a.num !== null) return -1;
-    if (b.num !== null) return 1;
-    return a.index - b.index;
-  });
-  return withIndex.map((item) => item.spot);
-}
-
 // Entry point for the QR code: /r/:addressId
 // Shows every spot listed at this address so the guest can pick one.
 export default function SpotsList() {
@@ -91,6 +67,11 @@ export default function SpotsList() {
   const [error, setError] = useState("");
   const [address, setAddress] = useState(null);
   const [spots, setSpots] = useState([]);
+  // Set only when every spot here came from the host portal's Lot flow
+  // (see lotId on mapSpot()) — same spots, same address, just a different
+  // picker UI instead of the plain card list below.
+  const [lot, setLot] = useState(null);
+  const [selectedSpotId, setSelectedSpotId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -119,8 +100,12 @@ export default function SpotsList() {
           })
         );
         if (cancelled) return;
+        const lotId = withBookingStatus[0]?.lotId;
+        const lotDetail = lotId ? await getLotDetail(lotId).catch(() => null) : null;
+        if (cancelled) return;
         setAddress(address);
         setSpots(withBookingStatus);
+        setLot(lotDetail);
         setLoading(false);
         update({ addressId, address });
       })
@@ -140,12 +125,65 @@ export default function SpotsList() {
     navigate(`/r/${addressId}/${spot.id}`);
   };
 
+  const continueToSelectedSpot = () => {
+    const spot = spots.find((s) => s.id === selectedSpotId);
+    if (spot) selectSpot(spot);
+  };
+
   return (
-    <BookingLayout title="Spots" step={1} onBack={() => navigate("/")}>
+    <BookingLayout title={lot ? "Select a Spot" : "Spots"} step={1} onBack={() => navigate("/")}>
       {loading ? (
         <p className="loading-text">Loading spots...</p>
       ) : error ? (
         <p className="error-text">{error}</p>
+      ) : lot ? (
+        <>
+          {lot.image && (
+            <div className="spot-photo-carousel">
+              <img className="spot-photo-main" src={lot.image} alt={lot.line1} />
+            </div>
+          )}
+          <h2 className="spot-detail-title">{lot.line1}</h2>
+          <h3 className="booking-section-title">Description</h3>
+          <p className="spot-detail-description">{lot.description || "No description provided."}</p>
+
+          <h3 className="booking-section-title">Choose a spot</h3>
+          <div className="spot-card-list">
+            {spots.map((spot) => (
+              <button
+                key={spot.id}
+                type="button"
+                className={`spot-card ${spot.status !== "available" ? "unavailable" : ""} ${selectedSpotId === spot.id ? "selected" : ""}`}
+                onClick={() => spot.status === "available" && setSelectedSpotId(spot.id)}
+                disabled={spot.status !== "available"}
+              >
+                <div className="spot-card-body">
+                  <p className="spot-card-title">{spot.description || spot.title}</p>
+                  <div className="spot-card-meta-row">
+                    <span className="spot-card-meta">
+                      <span className="spot-card-meta-icon">$</span>
+                      {spot.pricePerHour > 0 ? `${spot.pricePerHour}/hr` : "See pricing"}
+                    </span>
+                  </div>
+                  <div className="spot-card-status-row">
+                    <span className={`spot-status ${spot.bookingStatus || "available"}`}>
+                      {spot.bookingStatus === "unavailable"
+                        ? "Currently Unavailable"
+                        : spot.bookingStatus === "partial"
+                        ? "Partially Available"
+                        : "Available"}
+                    </span>
+                  </div>
+                </div>
+              </button>
+            ))}
+            {spots.length === 0 && <p className="loading-text">No spots found at this lot.</p>}
+          </div>
+
+          <button className="btn-primary" disabled={!selectedSpotId} onClick={continueToSelectedSpot}>
+            Continue
+          </button>
+        </>
       ) : (
         <>
           <p className="booking-address">

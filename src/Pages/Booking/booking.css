@@ -112,6 +112,12 @@
   cursor: not-allowed;
 }
 
+.spot-card.selected {
+  border-color: #42A5F5;
+  border-width: 2px;
+  background: #eff6ff;
+}
+
 .spot-card-photo {
   /* Matches the real app's Spot Details photo box (Availibilities.js):
      resizeMode "stretch" — scale to exactly fill the box, no cropping,

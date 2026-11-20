@@ -48,3 +48,15 @@ export const deleteAccount = client.deleteAccount;
 // Only meaningful against the real backend — a no-op passthrough in mock
 // mode since mock signIn/signUp already return a usable token.
 export const ensureToken = client === realClient ? realClient.ensureToken : async ({ token }) => token;
+
+// Host portal — see src/Pages/Host/.
+export const uploadImages = client.uploadImages;
+export const getSizeList = client.getSizeList;
+export const createSpot = client.createSpot;
+export const createLot = client.createLot;
+export const bulkSetAvailability = client.bulkSetAvailability;
+export const updateSpotInfo = client.updateSpotInfo;
+export const getMyListings = client.getMyListings;
+export const getLotSpots = client.getLotSpots;
+export const getLotDetail = client.getLotDetail;
+export const updateLotInfo = client.updateLotInfo;

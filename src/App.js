@@ -19,6 +19,13 @@ import MyAccount from './Pages/Account/MyAccount';
 import ManageBookings from './Pages/Account/ManageBookings';
 import BookedSpotDetail from './Pages/Account/BookedSpotDetail';
 import ValidateParking from './Pages/ValidateParking';
+import HostLanding from './Pages/Host/HostLanding';
+import NewSpot from './Pages/Host/NewSpot';
+import NewLot from './Pages/Host/NewLot';
+import ManageSpots from './Pages/Host/ManageSpots';
+import ManageLot from './Pages/Host/ManageLot';
+import ManageSpotEdit from './Pages/Host/ManageSpotEdit';
+import ManageSpotAvailability from './Pages/Host/ManageSpotAvailability';
 import { Outlet } from 'react-router-dom';
 
 function BookingLayoutRoute() {
@@ -42,6 +49,16 @@ function App() {
    <Route path="/account/bookings/:spotId" element={<BookedSpotDetail/>} />
    <Route path="/validate" element={<ValidateParking/>} />
    <Route path="/near/:searchId" element={<NearbySpots/>} />
+
+   {/* Host portal — deliberately not linked from anywhere in the main
+       site nav; only reached by typing /host directly. */}
+   <Route path="/host" element={<HostLanding/>} />
+   <Route path="/host/new-spot" element={<NewSpot/>} />
+   <Route path="/host/new-lot" element={<NewLot/>} />
+   <Route path="/host/manage" element={<ManageSpots/>} />
+   <Route path="/host/manage/lot/:lotId" element={<ManageLot/>} />
+   <Route path="/host/manage/spot/:spotId" element={<ManageSpotEdit/>} />
+   <Route path="/host/manage/spot/:spotId/availability" element={<ManageSpotAvailability/>} />
 
    <Route path="/r/:addressId" element={<BookingLayoutRoute/>}>
      <Route index element={<SpotsList/>} />

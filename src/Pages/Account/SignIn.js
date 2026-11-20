@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import logo from "../../images/logo.png";
 import { useAuth } from "../../context/AuthContext";
 import { signIn, signUp, verifyCode, resendCode, ensureToken, forgotPassword, resetPassword, IS_MOCK } from "../../api/client";
@@ -25,6 +25,11 @@ function formatPhoneDisplay(digits) {
 // when they later start a rental.
 export default function SignIn() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Lets another part of the site (e.g. the host portal) send a signed-
+  // out visitor here and land them back where they came from afterward,
+  // instead of always bouncing to the home page.
+  const nextPath = searchParams.get("next") || "/";
   const { login } = useAuth();
   const [mode, setMode] = useState("signup");
   const [method, setMethod] = useState("phone");
@@ -58,7 +63,7 @@ export default function SignIn() {
 
   const finishLogin = (user) => {
     login({ userId: user.userId, token: user.token, contact: user.contact, method: user.method, name: user.name });
-    navigate("/");
+    navigate(nextPath);
   };
 
   const handleSignUp = async (e) => {
@@ -200,7 +205,7 @@ export default function SignIn() {
       // back a valid session token, so sign them straight in rather than
       // making them log in again with the password they just set.
       login({ userId: forgotUserId, token: forgotToken, contact: forgotContact, method: forgotMethod, name: forgotName });
-      navigate("/");
+      navigate(nextPath);
     } catch (err) {
       setError(err.message || "Couldn't reset your password. Try again.");
     } finally {
