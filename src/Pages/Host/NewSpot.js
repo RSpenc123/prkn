@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { uploadImages, getSizeList, createSpot } from "../../api/client";
 import AddressFields, { isAddressComplete } from "../../components/host/AddressFields";
-import AvailabilityForm, { isAvailabilityComplete, availabilityToSlot } from "../../components/host/AvailabilityForm";
+import AvailabilityForm, { isAvailabilityComplete, availabilityToSlots } from "../../components/host/AvailabilityForm";
 import "../Booking/booking.css";
 import "./host.css";
 
@@ -24,7 +24,7 @@ export default function NewSpot() {
   const [nearbyText, setNearbyText] = useState("");
   const [sizes, setSizes] = useState([]);
   const [size, setSize] = useState("");
-  const [availability, setAvailability] = useState({ date: "", startTime: "", endTime: "", price: "", priceType: "Hourly" });
+  const [availability, setAvailability] = useState({ startDate: "", endDate: "", startTime: "", endTime: "", price: "", priceType: "Hourly" });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -57,7 +57,7 @@ export default function NewSpot() {
     if (!isAddressComplete(address)) return setError("Enter a complete address (pick a suggestion as you type).");
     if (!spotNumber.trim()) return setError("Enter a number or label for this spot.");
     if (!size) return setError("Choose a vehicle size.");
-    if (!isAvailabilityComplete(availability)) return setError("Fill out the date, time, and price this spot is available for.");
+    if (!isAvailabilityComplete(availability)) return setError("Fill out the start/end date, time, and price this spot is available for (end date can't be before the start date).");
 
     setSubmitting(true);
     try {
@@ -74,7 +74,7 @@ export default function NewSpot() {
         additionalInfo,
         nearbyLocations: nearbyText.split(",").map((s) => s.trim()).filter(Boolean),
         size,
-        slots: [availabilityToSlot(availability)],
+        slots: availabilityToSlots(availability),
       }, user.token);
       navigate("/host/manage");
     } catch (err) {

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { uploadImages, createLot, bulkSetAvailability, updateSpotInfo } from "../../api/client";
 import AddressFields, { isAddressComplete } from "../../components/host/AddressFields";
-import AvailabilityForm, { isAvailabilityComplete, availabilityToSlot } from "../../components/host/AvailabilityForm";
+import AvailabilityForm, { isAvailabilityComplete, availabilityToSlots } from "../../components/host/AvailabilityForm";
 import "../Booking/booking.css";
 import "./host.css";
 
@@ -33,7 +33,7 @@ export default function NewLot() {
   const [spotIds, setSpotIds] = useState([]);
 
   // Step 2
-  const [availability, setAvailability] = useState({ date: "", startTime: "", endTime: "", price: "", priceType: "Hourly" });
+  const [availability, setAvailability] = useState({ startDate: "", endDate: "", startTime: "", endTime: "", price: "", priceType: "Hourly" });
 
   // Step 3
   const [spotIndex, setSpotIndex] = useState(0);
@@ -80,10 +80,10 @@ export default function NewLot() {
   const handleSetAvailability = async (e) => {
     e.preventDefault();
     setError("");
-    if (!isAvailabilityComplete(availability)) return setError("Fill out the date, time, and price these spots are available for.");
+    if (!isAvailabilityComplete(availability)) return setError("Fill out the start/end date, time, and price these spots are available for (end date can't be before the start date).");
     setSubmitting(true);
     try {
-      await bulkSetAvailability({ spotIds, slots: [availabilityToSlot(availability)] }, user.token);
+      await bulkSetAvailability({ spotIds, slots: availabilityToSlots(availability) }, user.token);
       setStep(3);
     } catch (err) {
       setError(err.message || "Couldn't set availability.");
