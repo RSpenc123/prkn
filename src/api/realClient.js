@@ -687,6 +687,7 @@ export async function signIn({ contact, method, password }) {
     method,
     verified: true,
     token: data.token,
+    role: data.role,
   };
 }
 

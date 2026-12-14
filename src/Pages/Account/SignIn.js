@@ -62,7 +62,7 @@ export default function SignIn() {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
 
   const finishLogin = (user) => {
-    login({ userId: user.userId, token: user.token, contact: user.contact, method: user.method, name: user.name });
+    login({ userId: user.userId, token: user.token, contact: user.contact, method: user.method, name: user.name, role: user.role });
     navigate(nextPath);
   };
 

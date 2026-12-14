@@ -75,8 +75,13 @@ export function guestCheckout({ name, phone }) {
   return delay({ userId: randomId("guest"), contact: phone, method: "phone", name, verified: true, token: randomId("token") });
 }
 
+// Mock mode has no real admin account — signing in with an email
+// containing "admin" (e.g. admin@test.com) is how to reach /admin while
+// testing in this sandbox, mirroring how a real admin role is granted by
+// setting role to include "admin" on the user's document.
 export function signIn({ contact, method, password }) {
-  return delay({ userId: randomId("user"), contact, method, verified: true, token: randomId("token") });
+  const role = method === "email" && /admin/i.test(contact) ? ["renter", "admin"] : ["renter"];
+  return delay({ userId: randomId("user"), contact, method, verified: true, token: randomId("token"), role });
 }
 
 export function verifyCode({ userId, code }) {
