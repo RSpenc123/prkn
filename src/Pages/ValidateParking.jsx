@@ -1,12 +1,8 @@
 import React, { useState, useRef } from 'react';
 import './ValidateParking.css';
 
-// ── Setup ──────────────────────────────────────────────
-// 1. Go to https://formspree.io, log in, and upgrade to a paid plan
-//    (file uploads require Personal tier or above).
-// 2. Copy your form's endpoint (looks like https://formspree.io/f/xxxxxxx)
-// 3. Paste it below, replacing YOUR_FORM_ID.
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mzepdzdp';
+const API_BASE = (process.env.REACT_APP_API_BASE_URL || "").replace(/\/$/, "");
+const VALIDATE_ENDPOINT = `${API_BASE}/api/validateParking`;
 
 export default function ValidateParking() {
   const [name, setName] = useState('');
@@ -35,10 +31,6 @@ export default function ValidateParking() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (FORMSPREE_ENDPOINT.includes('YOUR_FORM_ID')) {
-      setErrorMsg("This page isn't connected yet — add your Formspree endpoint in the code.");
-      return;
-    }
     if (!name || !file) {
       setErrorMsg('Please enter your name and attach a receipt photo.');
       return;
@@ -51,17 +43,18 @@ export default function ValidateParking() {
       formData.append('name', name);
       formData.append('receipt', file);
 
-      const res = await fetch(FORMSPREE_ENDPOINT, {
+      const res = await fetch(VALIDATE_ENDPOINT, {
         method: 'POST',
         body: formData,
         headers: { Accept: 'application/json' },
       });
 
-      if (res.ok) {
+      const result = await res.json().catch(() => null);
+
+      if (res.ok && result?.status) {
         setStatus('success');
       } else {
-        const result = await res.json().catch(() => null);
-        setErrorMsg(result?.errors?.[0]?.message || 'Something went wrong sending that. Please try again.');
+        setErrorMsg(result?.message || result?.err?.message || 'Something went wrong sending that. Please try again.');
         setStatus('idle');
       }
     } catch (err) {
