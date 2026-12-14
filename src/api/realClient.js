@@ -997,3 +997,288 @@ export async function deleteAccount({ userId, token }) {
   if (!res.status) throw new Error(messageText(res));
   return { ok: true };
 }
+
+// ───────────────────────────────────────────────────────────────
+// Admin panel — see src/Pages/Admin/. Every route here is under /admin
+// (NOT /api/admin — the backend's admin controllers have no /api prefix)
+// and requires a token belonging to a user whose role includes "admin"
+// (enforced server-side by RolesGuard; this is just the UI-side gate).
+// ───────────────────────────────────────────────────────────────
+
+export async function getValidationSubmissions({ page_no = 1, limit = 20 } = {}, token) {
+  const res = await request("/admin/getValidationSubmissions", { method: "POST", body: { page_no, limit }, token });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return {
+    submissions: (d.submissions || []).map((s) => ({
+      id: s._id,
+      name: s.name,
+      receiptUrl: s.receiptUrl,
+      status: s.status,
+      createdAt: s.meta?.created_at,
+    })),
+    totalRecords: d.totalRecords || 0,
+  };
+}
+
+export async function markValidationSubmissionReviewed(id, token) {
+  const res = await request(`/admin/validationSubmissions/${id}`, { method: "PATCH", token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function getAdminTransactions({ page_no = 1, limit = 20, type = "", search = "" } = {}, token) {
+  const res = await request("/admin/getTransactionsNew", {
+    method: "POST",
+    body: { type, page_no, limit, start_date_time: "", end_date_time: "", search, sort: "", orderBy: "" },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return { transactions: d.payments || [], totalRecords: d.totalRecords || 0 };
+}
+
+export async function getAdminTransactionDetail(id, type, token) {
+  const res = await request(`/admin/getTransactionDetail/${id}/${type}`, { token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function getAdminUsers({ type = "renter", page_no = 1, limit = 20, search = "" } = {}, token) {
+  const res = await request("/admin/getUserListNew", {
+    method: "POST",
+    body: { type, page_no, limit, search, sort: "", orderBy: "" },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return { users: d.users || [], totalRecords: d.totalRecords || 0 };
+}
+
+export async function getAdminUserDetail(id, token) {
+  const res = await request(`/admin/getUserDetail/${id}`, { token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminUserStatus({ userId, status }, token) {
+  const res = await request("/admin/updateUserStatus", {
+    method: "PATCH",
+    body: { user_id: userId, status },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminUser(id, token) {
+  const res = await request(`/admin/deleteUser/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+export async function getAdminSpots({ page_no = 1, limit = 20, search = "", type = "" } = {}, token) {
+  const res = await request("/admin/getSpotListLatestNew", {
+    method: "POST",
+    body: { type, slotType: "", page_no, limit, search, host_id: "", start_date_time: "", end_date_time: "", sort: "", orderBy: "" },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return { spots: d.spots || [], totalRecords: d.totalRecords || 0 };
+}
+
+export async function getAdminSpotDetail(id, token) {
+  const res = await request(`/admin/getSpotDetail/${id}`, { token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminSpotStatus({ spotId, status, reason }, token) {
+  const res = await request("/admin/updateSpotStatus", {
+    method: "PATCH",
+    body: { spot_id: spotId, status, ...(reason ? { reason } : {}) },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminSpot(id, token) {
+  const res = await request(`/admin/deleteSpot/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+export async function getAdminContactUs({ page_no = 1, limit = 20, search = "" } = {}, token) {
+  const res = await request("/admin/getContactUs", {
+    method: "POST",
+    body: { page_no, limit, search, sort: "", orderBy: "" },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return { messages: d.users || [], totalRecords: d.totalRecords || 0 };
+}
+
+export async function getAdminCoupons(token) {
+  const res = await request("/admin/allCoupons", {
+    method: "POST",
+    body: { limit: 50, page_no: 1, sort: "", orderBy: "", search: "" },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return { coupons: d.allCoupons || [] };
+}
+
+export async function createAdminCoupon(model, token) {
+  const res = await request("/admin/coupons", { method: "POST", body: model, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminCoupon(id, model, token) {
+  const res = await request(`/admin/coupons/${id}`, { method: "PUT", body: model, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function changeAdminCouponStatus(id, status, token) {
+  const res = await request(`/admin/coupons/${id}`, { method: "PATCH", body: { status }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminCoupon(id, token) {
+  const res = await request(`/admin/coupons/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+export async function getAdminPages({ page_no = 1, limit = 20, search = "" } = {}, token) {
+  const res = await request("/admin/getPagesNew", {
+    method: "POST",
+    body: { page_no, limit, search, sort: "", orderBy: "" },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  const d = res.data || {};
+  return { pages: d.users || [], totalRecords: d.totalRecords || 0 };
+}
+
+export async function createAdminPage({ title, slug, description }, token) {
+  const res = await request("/admin/addPage", { method: "POST", body: { title, slug, description }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminPage({ pageId, title, description }, token) {
+  const res = await request("/admin/updatePage", {
+    method: "PATCH",
+    body: { page_id: pageId, title, description },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminPage(id, token) {
+  const res = await request(`/admin/deletePage/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+export async function getAdminVehicleTypes(token) {
+  const res = await request("/admin/getVehicleTypeList", { token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data || [];
+}
+
+export async function createAdminVehicleType({ title, icon = "" }, token) {
+  const res = await request("/admin/addVehicleType", { method: "POST", body: { title, icon }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminVehicleType(id, { title, icon = "" }, token) {
+  const res = await request(`/admin/updateVehicleType/${id}`, { method: "PATCH", body: { title, icon }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function enableDisableAdminVehicleType(id, status, token) {
+  const res = await request(`/admin/enableDisableVehicleType/${id}`, { method: "PATCH", body: { status }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminVehicleType(id, token) {
+  const res = await request(`/admin/deleteVehicleType/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+export async function getAdminSizes(token) {
+  const res = await request("/admin/getSizeListNew", { token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data || [];
+}
+
+export async function createAdminSize({ vehicleTypes }, token) {
+  const res = await request("/admin/addSizeNew", { method: "POST", body: { vehicle_types: vehicleTypes }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminSize(id, { title, vehicleTypes }, token) {
+  const res = await request(`/admin/updateSizeNew/${id}`, {
+    method: "PATCH",
+    body: { size_id: id, title, vehicle_types: vehicleTypes },
+    token,
+  });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function enableDisableAdminSize(id, status, token) {
+  const res = await request(`/admin/enableDisableSize/${id}`, { method: "PATCH", body: { status }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminSize(id, token) {
+  const res = await request(`/admin/deleteSize/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}
+
+export async function getAdminTransportation(token) {
+  const res = await request("/admin/getTransportationList", { token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data || [];
+}
+
+export async function createAdminTransportation({ title }, token) {
+  const res = await request("/admin/addTransportation", { method: "POST", body: { title }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function updateAdminTransportation(id, { title }, token) {
+  const res = await request(`/admin/updateTransportation/${id}`, { method: "PATCH", body: { title }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function enableDisableAdminTransportation(id, status, token) {
+  const res = await request(`/admin/enableDisableTransportation/${id}`, { method: "PATCH", body: { status }, token });
+  if (!res.status) throw new Error(messageText(res));
+  return res.data;
+}
+
+export async function deleteAdminTransportation(id, token) {
+  const res = await request(`/admin/deleteTransportation/${id}`, { method: "DELETE", token });
+  if (!res.status) throw new Error(messageText(res));
+  return { ok: true };
+}

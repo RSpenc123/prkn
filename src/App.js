@@ -26,6 +26,18 @@ import ManageSpots from './Pages/Host/ManageSpots';
 import ManageLot from './Pages/Host/ManageLot';
 import ManageSpotEdit from './Pages/Host/ManageSpotEdit';
 import ManageSpotAvailability from './Pages/Host/ManageSpotAvailability';
+import AdminLanding from './Pages/Admin/AdminLanding';
+import AdminValidationSubmissions from './Pages/Admin/AdminValidationSubmissions';
+import AdminTransactions from './Pages/Admin/AdminTransactions';
+import AdminUsers from './Pages/Admin/AdminUsers';
+import AdminUserDetail from './Pages/Admin/AdminUserDetail';
+import AdminSpots from './Pages/Admin/AdminSpots';
+import AdminContactUs from './Pages/Admin/AdminContactUs';
+import AdminCoupons from './Pages/Admin/AdminCoupons';
+import AdminPages from './Pages/Admin/AdminPages';
+import AdminVehicleTypes from './Pages/Admin/AdminVehicleTypes';
+import AdminSizes from './Pages/Admin/AdminSizes';
+import AdminTransportation from './Pages/Admin/AdminTransportation';
 import { Outlet } from 'react-router-dom';
 
 function BookingLayoutRoute() {
@@ -59,6 +71,22 @@ function App() {
    <Route path="/host/manage/lot/:lotId" element={<ManageLot/>} />
    <Route path="/host/manage/spot/:spotId" element={<ManageSpotEdit/>} />
    <Route path="/host/manage/spot/:spotId/availability" element={<ManageSpotAvailability/>} />
+
+   {/* Admin panel — deliberately not linked from anywhere in the main
+       site nav; only reached by typing /admin directly. Gated on
+       role.includes("admin"), not just being signed in. */}
+   <Route path="/admin" element={<AdminLanding/>} />
+   <Route path="/admin/validation-submissions" element={<AdminValidationSubmissions/>} />
+   <Route path="/admin/transactions" element={<AdminTransactions/>} />
+   <Route path="/admin/users" element={<AdminUsers/>} />
+   <Route path="/admin/users/:userId" element={<AdminUserDetail/>} />
+   <Route path="/admin/spots" element={<AdminSpots/>} />
+   <Route path="/admin/contact-us" element={<AdminContactUs/>} />
+   <Route path="/admin/coupons" element={<AdminCoupons/>} />
+   <Route path="/admin/pages" element={<AdminPages/>} />
+   <Route path="/admin/vehicle-types" element={<AdminVehicleTypes/>} />
+   <Route path="/admin/sizes" element={<AdminSizes/>} />
+   <Route path="/admin/transportation" element={<AdminTransportation/>} />
 
    <Route path="/r/:addressId" element={<BookingLayoutRoute/>}>
      <Route index element={<SpotsList/>} />

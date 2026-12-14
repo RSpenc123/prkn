@@ -321,3 +321,240 @@ export function updateLotInfo({ lotId, description, image }) {
   }
   return delay(lot ? mockLotSummary(lot) : {});
 }
+
+// ───────────────────────────────────────────────────────────────
+// Admin panel — see src/Pages/Admin/. Small in-memory "database" per
+// section, same pattern as mockHostLots/mockHostSpots above, so every
+// section has something real to list/create/edit/delete within one dev
+// session, with no backend.
+// ───────────────────────────────────────────────────────────────
+
+let mockValidationSubmissions = [
+  { id: "vs_1", name: "Jordan Smith", receiptUrl: "https://example.com/receipt1.jpg", status: "pending", createdAt: Date.now() - 3600_000 },
+  { id: "vs_2", name: "Alex Rivera", receiptUrl: "https://example.com/receipt2.jpg", status: "reviewed", createdAt: Date.now() - 86_400_000 },
+];
+
+export function getValidationSubmissions() {
+  return delay({ submissions: mockValidationSubmissions, totalRecords: mockValidationSubmissions.length });
+}
+
+export function markValidationSubmissionReviewed(id) {
+  const s = mockValidationSubmissions.find((x) => x.id === id);
+  if (s) s.status = "reviewed";
+  return delay(s || {});
+}
+
+const mockAdminTransactions = [
+  { _id: "txn_1", status: "Completed", amount: 45, spot_detail: { address_line_1: "123 Main St" }, meta: { created_at: Date.now() - 86_400_000 } },
+  { _id: "txn_2", status: "On-going", amount: 20, spot_detail: { address_line_1: "456 Oak Ave" }, meta: { created_at: Date.now() - 3600_000 } },
+];
+
+export function getAdminTransactions() {
+  return delay({ transactions: mockAdminTransactions, totalRecords: mockAdminTransactions.length });
+}
+
+export function getAdminTransactionDetail(id) {
+  return delay(mockAdminTransactions.find((t) => t._id === id) || null);
+}
+
+let mockAdminUsers = [
+  { _id: "user_1", name: "Jamie Chen", email: "jamie@example.com", role: ["renter"], status: "active" },
+  { _id: "user_2", name: "Taylor Reed", email: "taylor@example.com", role: ["host"], status: "active" },
+];
+
+export function getAdminUsers({ type = "renter" } = {}) {
+  const users = mockAdminUsers.filter((u) => u.role.includes(type));
+  return delay({ users, totalRecords: users.length });
+}
+
+export function getAdminUserDetail(id) {
+  return delay({ user_info: mockAdminUsers.find((u) => u._id === id) || null });
+}
+
+export function updateAdminUserStatus({ userId, status }) {
+  const u = mockAdminUsers.find((x) => x._id === userId);
+  if (u) u.status = status;
+  return delay(u || {});
+}
+
+export function deleteAdminUser(id) {
+  mockAdminUsers = mockAdminUsers.filter((u) => u._id !== id);
+  return delay({ ok: true });
+}
+
+export function getAdminSpots() {
+  const spots = [...mockSpots, ...mockHostSpots];
+  return delay({ spots, totalRecords: spots.length });
+}
+
+export function getAdminSpotDetail(id) {
+  return delay(mockSpots.find((s) => s.id === id) || mockHostSpots.find((s) => s._id === id) || null);
+}
+
+export function updateAdminSpotStatus() {
+  return delay({ ok: true });
+}
+
+export function deleteAdminSpot() {
+  return delay({ ok: true });
+}
+
+const mockAdminContactUs = [
+  { _id: "cu_1", name: "Sam Lee", email: "sam@example.com", subject: "Question", message: "How do I list a spot?", meta: { created_at: Date.now() - 7200_000 } },
+];
+
+export function getAdminContactUs() {
+  return delay({ messages: mockAdminContactUs, totalRecords: mockAdminContactUs.length });
+}
+
+let mockAdminCoupons = [
+  { _id: "cp_1", couponCode: "WELCOME10", disType: 2, amount: 10, status: 1, description: "10% off first booking" },
+];
+
+export function getAdminCoupons() {
+  return delay({ coupons: mockAdminCoupons });
+}
+
+export function createAdminCoupon(model) {
+  const coupon = { _id: randomId("cp"), status: 1, ...model };
+  mockAdminCoupons.push(coupon);
+  return delay(coupon);
+}
+
+export function updateAdminCoupon(id, model) {
+  const i = mockAdminCoupons.findIndex((c) => c._id === id);
+  if (i >= 0) mockAdminCoupons[i] = { ...mockAdminCoupons[i], ...model };
+  return delay(mockAdminCoupons[i] || {});
+}
+
+export function changeAdminCouponStatus(id, status) {
+  const c = mockAdminCoupons.find((x) => x._id === id);
+  if (c) c.status = status;
+  return delay(c || {});
+}
+
+export function deleteAdminCoupon(id) {
+  mockAdminCoupons = mockAdminCoupons.filter((c) => c._id !== id);
+  return delay({ ok: true });
+}
+
+let mockAdminPages = [
+  { _id: "pg_1", title: "Terms of Service", slug: "terms", description: "Terms go here." },
+];
+
+export function getAdminPages() {
+  return delay({ pages: mockAdminPages, totalRecords: mockAdminPages.length });
+}
+
+export function createAdminPage({ title, slug, description }) {
+  const page = { _id: randomId("pg"), title, slug, description };
+  mockAdminPages.push(page);
+  return delay(page);
+}
+
+export function updateAdminPage({ pageId, title, description }) {
+  const p = mockAdminPages.find((x) => x._id === pageId);
+  if (p) {
+    p.title = title;
+    p.description = description;
+  }
+  return delay(p || {});
+}
+
+export function deleteAdminPage(id) {
+  mockAdminPages = mockAdminPages.filter((p) => p._id !== id);
+  return delay({ ok: true });
+}
+
+let mockVehicleTypes = [{ _id: "vt_1", title: "Sedan", status: "enabled" }, { _id: "vt_2", title: "SUV", status: "enabled" }];
+
+export function getAdminVehicleTypes() {
+  return delay(mockVehicleTypes);
+}
+
+export function createAdminVehicleType({ title, icon = "" }) {
+  const vt = { _id: randomId("vt"), title, icon, status: "enabled" };
+  mockVehicleTypes.push(vt);
+  return delay(vt);
+}
+
+export function updateAdminVehicleType(id, { title, icon = "" }) {
+  const vt = mockVehicleTypes.find((x) => x._id === id);
+  if (vt) {
+    vt.title = title;
+    vt.icon = icon;
+  }
+  return delay(vt || {});
+}
+
+export function enableDisableAdminVehicleType(id, status) {
+  const vt = mockVehicleTypes.find((x) => x._id === id);
+  if (vt) vt.status = status;
+  return delay(vt || {});
+}
+
+export function deleteAdminVehicleType(id) {
+  mockVehicleTypes = mockVehicleTypes.filter((v) => v._id !== id);
+  return delay({ ok: true });
+}
+
+let mockAdminSizes = [{ _id: "sz_1", title: "Compact", vehicle_types: ["Sedan"], status: "enabled" }];
+
+export function getAdminSizes() {
+  return delay(mockAdminSizes);
+}
+
+export function createAdminSize({ vehicleTypes }) {
+  const sz = { _id: randomId("sz"), title: "New size", vehicle_types: vehicleTypes, status: "enabled" };
+  mockAdminSizes.push(sz);
+  return delay(sz);
+}
+
+export function updateAdminSize(id, { title, vehicleTypes }) {
+  const sz = mockAdminSizes.find((x) => x._id === id);
+  if (sz) {
+    sz.title = title;
+    sz.vehicle_types = vehicleTypes;
+  }
+  return delay(sz || {});
+}
+
+export function enableDisableAdminSize(id, status) {
+  const sz = mockAdminSizes.find((x) => x._id === id);
+  if (sz) sz.status = status;
+  return delay(sz || {});
+}
+
+export function deleteAdminSize(id) {
+  mockAdminSizes = mockAdminSizes.filter((s) => s._id !== id);
+  return delay({ ok: true });
+}
+
+let mockTransportation = [{ _id: "tr_1", title: "Self-park", status: "enabled" }];
+
+export function getAdminTransportation() {
+  return delay(mockTransportation);
+}
+
+export function createAdminTransportation({ title }) {
+  const tr = { _id: randomId("tr"), title, status: "enabled" };
+  mockTransportation.push(tr);
+  return delay(tr);
+}
+
+export function updateAdminTransportation(id, { title }) {
+  const tr = mockTransportation.find((x) => x._id === id);
+  if (tr) tr.title = title;
+  return delay(tr || {});
+}
+
+export function enableDisableAdminTransportation(id, status) {
+  const tr = mockTransportation.find((x) => x._id === id);
+  if (tr) tr.status = status;
+  return delay(tr || {});
+}
+
+export function deleteAdminTransportation(id) {
+  mockTransportation = mockTransportation.filter((t) => t._id !== id);
+  return delay({ ok: true });
+}
