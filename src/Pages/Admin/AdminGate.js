@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
@@ -11,8 +11,16 @@ export default function AdminGate({ children }) {
   const location = useLocation();
   const { isSignedIn, user } = useAuth();
 
+  // navigate() has to run in an effect, not directly during render — doing
+  // it during render isn't supported by react-router and silently breaks
+  // the page (this was the actual bug behind the blank /admin page).
+  useEffect(() => {
+    if (!isSignedIn) {
+      navigate(`/signin?next=${encodeURIComponent(location.pathname)}`, { replace: true });
+    }
+  }, [isSignedIn, location.pathname, navigate]);
+
   if (!isSignedIn) {
-    navigate(`/signin?next=${encodeURIComponent(location.pathname)}`, { replace: true });
     return null;
   }
 
